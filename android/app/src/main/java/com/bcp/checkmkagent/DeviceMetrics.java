@@ -46,6 +46,7 @@ public class DeviceMetrics {
         public int currentMa;
         public double designMah;
         public double estFullMah;
+        public double currentChargeMah;
         public double healthPct;
         public int cycles;
         public String calcMethod;
@@ -316,24 +317,49 @@ public class DeviceMetrics {
         int chargeCounterUah = 0;
         if (bm != null) {
             try {
-                chargeCounterUah = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
+                int rawCc = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
+                if (rawCc > 0 && rawCc != Integer.MAX_VALUE) {
+                    chargeCounterUah = rawCc;
+                }
                 int curUa = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
-                if (Math.abs(curUa) > 10000) curUa /= 1000;
-                bs.currentMa = curUa;
+                if (curUa == Integer.MIN_VALUE || curUa == Integer.MAX_VALUE) {
+                    bs.currentMa = 0;
+                } else {
+                    if (Math.abs(curUa) > 10000) curUa /= 1000;
+                    bs.currentMa = curUa;
+                }
             } catch (Throwable ignored) {}
         }
 
         double sysDesign = getDesignCapacityMah(ctx, cfg);
+        boolean useNewlandBaseline = isNewlandMt93OrMt90() && cfg.getBatteryDesignMahOverride() <= 200;
+        // Khusus PDA Newland MT93 / MT90, kapasitas penuh aktual saat baru beli adalah 2946 mAh (bukan 4800 mAh)
+        double healthBaseline = useNewlandBaseline ? 2946.0 : sysDesign;
+
         BatteryHistory hist = new BatteryHistory(ctx);
-        hist.recordSample(ctx, bs.levelPct, charging, chargeCounterUah, sysDesign, sysCycles);
-        BatteryHistory.BatteryData hd = hist.getStats(cfg, sysDesign);
+        hist.recordSample(ctx, bs.levelPct, charging, chargeCounterUah, sysDesign, healthBaseline, sysCycles);
+        BatteryHistory.BatteryData hd = hist.getStats(cfg, sysDesign, healthBaseline, useNewlandBaseline);
 
         bs.designMah = hd.designCapMah;
         bs.estFullMah = hd.estFullCapMah;
+        bs.currentChargeMah = chargeCounterUah > 0
+                ? (chargeCounterUah / 1000.0)
+                : (hd.estFullCapMah * bs.levelPct / 100.0);
         bs.healthPct = hd.healthPercent;
         bs.cycles = hd.estimatedCycles;
         bs.calcMethod = hd.calcMethod;
         return bs;
+    }
+
+    private static boolean isNewlandMt93OrMt90() {
+        String combined = ((Build.MANUFACTURER == null ? "" : Build.MANUFACTURER) + " "
+                + (Build.BRAND == null ? "" : Build.BRAND) + " "
+                + (Build.MODEL == null ? "" : Build.MODEL) + " "
+                + (Build.PRODUCT == null ? "" : Build.PRODUCT) + " "
+                + (Build.DEVICE == null ? "" : Build.DEVICE)).toUpperCase(Locale.US);
+        return combined.contains("MT93")
+                || combined.contains("MT90")
+                || (combined.contains("NEWLAND") && combined.contains("MT9"));
     }
 
     private static double getDesignCapacityMah(Context ctx, AgentConfig cfg) {
@@ -348,8 +374,7 @@ public class DeviceMetrics {
                 if (val > 500 && val < 20000) return val;
             }
         } catch (Throwable ignored) {}
-        String model = (Build.MODEL == null ? "" : Build.MODEL).toUpperCase(Locale.US);
-        if (model.contains("MT93")) return 4800.0;
+        if (isNewlandMt93OrMt90()) return 4800.0;
         return 4500.0;
     }
 
@@ -568,7 +593,7 @@ public class DeviceMetrics {
                 String.format(Locale.US,
                         "Status : %s | Level : %d%% (%s) | Real Health : %.1f%% | Cycles : %d | Full Capacity : %.0f mAh | Design Spec : %.0f mAh | Current Charge : %.0f mAh | Temp : %.1f C | Voltage : %.2f V | Current : %d mA | Calculation : %s",
                         batLbl, bs.levelPct, bs.statusText, bs.healthPct, bs.cycles,
-                        bs.estFullMah, bs.designMah, bs.estFullMah, bs.tempC, bs.voltageV, bs.currentMa, bs.calcMethod),
+                        bs.estFullMah, bs.designMah, bs.currentChargeMah, bs.tempC, bs.voltageV, bs.currentMa, bs.calcMethod),
                 null, null);
 
         // 2. Android_Info
