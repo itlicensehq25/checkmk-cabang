@@ -96,6 +96,28 @@ public class DeviceMetrics {
 
     public static final String TRAFFIC_CSV_FILE = "network_traffic.csv";
     private static final long MAX_TRAFFIC_CSV_BYTES = 5L * 1024L * 1024L; // 5 MB rolling CSV
+
+    /**
+     * Menggunakan direktori eksternal aplikasi:
+     * /sdcard/Android/data/<package>/files/
+     * agar ping_history.log (30 hari) & network_traffic.csv dapat langsung diakses
+     * via File Manager, USB, ADB, maupun Ndevor Files tanpa izin storage tambahan.
+     * Otomatis fallback ke getFilesDir() bila external storage belum ter-mount.
+     */
+    public static File resolveLogDir(Context ctx) {
+        try {
+            File ext = ctx.getExternalFilesDir(null);
+            if (ext != null) {
+                if (!ext.exists()) ext.mkdirs();
+                if (ext.exists() && ext.canWrite()) {
+                    return ext;
+                }
+            }
+        } catch (Throwable ignored) {}
+        File internal = ctx.getFilesDir();
+        if (!internal.exists()) internal.mkdirs();
+        return internal;
+    }
     private static long prevSampleRxBytes = -1L;
     private static long prevSampleTxBytes = -1L;
     private static long prevSampleElapsedMs = 0L;
@@ -167,7 +189,7 @@ public class DeviceMetrics {
 
     private static void appendTrafficCsv(Context ctx, long wallMs, String ip, String ssid, NetworkTrafficSnapshot s) {
         try {
-            File csvFile = new File(ctx.getFilesDir(), TRAFFIC_CSV_FILE);
+            File csvFile = new File(resolveLogDir(ctx), TRAFFIC_CSV_FILE);
             if (csvFile.exists() && csvFile.length() > MAX_TRAFFIC_CSV_BYTES) {
                 pruneTrafficCsv(csvFile);
             }
@@ -211,7 +233,7 @@ public class DeviceMetrics {
 
     public static String readTrafficCsvTail(Context ctx, int maxLines) {
         try {
-            File csvFile = new File(ctx.getFilesDir(), TRAFFIC_CSV_FILE);
+            File csvFile = new File(resolveLogDir(ctx), TRAFFIC_CSV_FILE);
             if (!csvFile.exists() || csvFile.length() == 0L) {
                 return "File CSV belum berisi data (" + csvFile.getAbsolutePath() + ").\nData otomatis dicatat setiap 1 menit saat Agent berjalan.";
             }

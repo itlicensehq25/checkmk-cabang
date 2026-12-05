@@ -44,7 +44,7 @@ public class CheckmkAgentService extends Service {
         running = true;
 
         AgentConfig cfg = new AgentConfig(this);
-        String dataDir = getFilesDir().getAbsolutePath();
+        String dataDir = DeviceMetrics.resolveLogDir(this).getAbsolutePath();
 
         if (NativeBridge.isLoaded()) {
             NativeBridge.startPullServer(cfg.toNativeConfigJson(), dataDir);
@@ -81,7 +81,7 @@ public class CheckmkAgentService extends Service {
         }
 
         if (ACTION_START_OR_RELOAD.equals(action) && NativeBridge.isLoaded()) {
-            NativeBridge.startPullServer(cfg.toNativeConfigJson(), getFilesDir().getAbsolutePath());
+            NativeBridge.startPullServer(cfg.toNativeConfigJson(), DeviceMetrics.resolveLogDir(this).getAbsolutePath());
             if (scheduler != null) {
                 scheduler.execute(() -> {
                     String snap = DeviceMetrics.buildSnapshotJson(this, cfg);
