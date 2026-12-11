@@ -198,7 +198,18 @@ itlicensehq25/checkmk-cabang/
 
 ## 🚀 4. Tutorial Penggunaan Lengkap (Step-by-Step)
 
-### Tahap 1: Menjalankan Server Checkmk (Docker Compose)
+### **1a. Server Stack (Docker, Dockge, Checkmk Community Edition)-jika masih fresh clean**
+
+Jalankan perintah satu baris ini pada terminal server Linux (Ubuntu/Debian/RHEL/Fedora) dengan hak akses **root / sudo**:
+```bash
+curl -fsSL https://raw.githubusercontent.com/itlicensehq25/checkmk-HQ/main/linux/install_server_stack.sh | sudo bash
+```
+> **Info Akses Dashboard Server**:
+> * **Dockge Manager**: `http://<IP_SERVER>:5001`
+> * **Checkmk Web GUI**: `http://<IP_SERVER>:8080/cmk` *(User: `cmkadmin` | Pass: `cmkadmin`)*
+> * **Agent Registration Port**: `<IP_SERVER>:8000`
+
+### Tahap 1b: Menjalankan Server Checkmk (Docker Compose)-jika sudah ada checkmk sebelumnya
 
 Jika Anda ingin menyiapkan server Checkmk baru menggunakan Docker:
 
