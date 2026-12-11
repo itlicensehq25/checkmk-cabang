@@ -198,7 +198,7 @@ itlicensehq25/checkmk-cabang/
 
 ## 🚀 4. Tutorial Penggunaan Lengkap (Step-by-Step)
 
-### **1a. Server Stack (Docker, Dockge, Checkmk Community Edition)-jika masih fresh clean**
+### **Tahap 1a. Server Stack (Docker, Dockge, Checkmk Community Edition)-jika masih fresh clean**
 
 Jalankan perintah satu baris ini pada terminal server Linux (Ubuntu/Debian/RHEL/Fedora) dengan hak akses **root / sudo**:
 ```bash
